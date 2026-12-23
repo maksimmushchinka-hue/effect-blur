@@ -1,0 +1,56 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find project
+        id: project
+        run: |
+          if [ -z "$(find . -name 'settings.gradle*' -print -quit)" ]; then
+            for z in *.zip; do
+              if [ -f "$z" ]; then unzip -o -q "$z"; fi
+            done
+          fi
+          f=$(find . -name 'settings.gradle*' -print -quit)
+          if [ -z "$f" ]; then
+            echo "::error::В репозитории нет settings.gradle.kts. Загрузите файлы проекта или PostFx-github.zip"
+            find . -type f -not -path './.git/*'
+            exit 1
+          fi
+          dir=$(dirname "$f")
+          for need in src/main/java/fx/PostFx.java src/main/resources/plugin.yml; do
+            if [ ! -f "$dir/$need" ]; then
+              echo "::error::Не найден файл $dir/$need (проверьте структуру папок)"
+              find . -type f -not -path './.git/*'
+              exit 1
+            fi
+          done
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.14.3'
+
+      - run: gradle build --no-daemon --stacktrace
+        working-directory: ${{ steps.project.outputs.dir }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PostFx
+          path: ${{ steps.project.outputs.dir }}/build/libs/*.jar
+          if-no-files-found: error
