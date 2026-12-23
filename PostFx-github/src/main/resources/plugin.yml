@@ -1,0 +1,11 @@
+name: PostFx
+version: '1.0'
+main: fx.PostFx
+api-version: '1.21.11'
+commands:
+  posteffect:
+    usage: /posteffect <blur|clear> [игрок]
+    permission: postfx.use
+permissions:
+  postfx.use:
+    default: op
